@@ -66,3 +66,16 @@ end
         @test_throws DomainError u(-2.0^-127)
     end
 end
+
+@testset "SIMD table coverage" begin
+    M = Float3109s
+    populated(t,i) = i <= length(t) && !isempty(t[i])
+    for k in 3:8, p in 1:k-1, s in (SIGNED,UNSIGNED), d in (FINITE,EXTENDED)
+        f = Binary(k,p,s,d)
+        i = M._tableindex(f)
+        packed = k > 3 && (M._use_registers(f,false) || M._use_registers(f,true))
+        @test populated(M._packed_forward,i) == packed
+        @test populated(M._hashed,i) == M._register_check(f)
+        @test populated(M._shuffle_tables,i) == M._register_write(f)
+    end
+end

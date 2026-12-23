@@ -20,13 +20,32 @@ end
     ""","entry"), _V8, Tuple{_V8,_B8}, t, x)
 end
 
+# Keep arithmetic for the faster edge cases and avoid two registers
+# for UInt16 unsigned finite grids where the measured gain was marginal.
+@inline function _use_registers(f::Binary{K,P},wide) where {K,P}
+    K <= 4 && return true
+    K == 5 || return false
+    if is_signed(f)
+        return is_extended(f) ? (wide || P != 2) : P in (2,3)
+    end
+    is_extended(f) ? (wide || P != 1) : (!wide && P >= 3)
+end
+
+# Keep dense indices through K=5. K=3 reads the original Float32 table.
 # Each group of 16 codes occupies eight lanes. Code bit 3 selects the
 # upper or lower half of a lane. The omitted Float32 bits are all zero.
-const _packed_forward = map(_forward) do table
-    length(table) in (16,32) || return Float32[]
-    @assert all(x -> _bits(x) & 0xffff == 0, table)
-    [_float(_bits(table[i+j]) | (_bits(table[i+j+8]) >> 16))
-     for i in 0:16:length(table)-1 for j in 1:8]
+const _packed_forward = let
+    packed = fill(Float32[],_tableindex(Binary(5,4,SIGNED,EXTENDED)))
+    for k in 4:5, p in 1:k-1, s in (UNSIGNED,SIGNED), d in (FINITE,EXTENDED)
+        f = Binary(k,p,s,d)
+        (_use_registers(f,false) || _use_registers(f,true)) || continue
+        table = _table(f)
+        @assert all(x -> _bits(x) & 0xffff == 0, table)
+        packed[_tableindex(f)] = [
+            _float(_bits(table[i+j]) | (_bits(table[i+j+8]) >> 16))
+            for i in 0:16:length(table)-1 for j in 1:8]
+    end
+    packed
 end
 
 @inline function _register_values(a,b,x,::Val{K}) where K
@@ -61,17 +80,6 @@ end
         dst[i] = _storevalue(eltype(dst),_lookup(table,_code(src[i])))
     end
     dst
-end
-
-# Keep arithmetic for the faster edge cases and avoid two registers
-# for UInt16 unsigned finite grids where the measured gain was marginal.
-@inline function _use_registers(f::Binary{K,P},wide) where {K,P}
-    K <= 4 && return true
-    K == 5 || return false
-    if is_signed(f)
-        return is_extended(f) ? (wide || P != 2) : P in (2,3)
-    end
-    is_extended(f) ? (wide || P != 1) : (!wide && P >= 3)
 end
 
 @inline _batch_exponent(f,c) = _exponent_decode(f,c,Val(true))

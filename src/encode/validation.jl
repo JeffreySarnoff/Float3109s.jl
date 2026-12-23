@@ -3,8 +3,8 @@
     is_unsigned(f) && K == 8 && P == 1 ? 22 : 24-Int(P)
 @inline _keybits(f,x) = _bits(is_signed(f) ? x : abs(x))
 
-# Collision-free layouts from benchmark/encoding-layouts.csv in _tableindex
-# order. Each tuple gives the hash width and odd UInt32 multiplier.
+# Collision-free (hash width, odd multiplier) pairs in _tableindex order.
+# Arithmetic-only formats keep their index but need no shuffle layout.
 const _layouts = (
     (3, UInt32(3286131599)), # 3p1uf
     (3, UInt32(3211253665)), # 3p1ue
@@ -16,7 +16,7 @@ const _layouts = (
     (4, UInt32(2237005085)), # 3p2se
     (4, UInt32(872334657)), # 4p1uf
     (5, UInt32(2178787981)), # 4p1ue
-    (5, UInt32(237196311)), # 4p1sf
+    nothing,               # 4p1sf
     (5, UInt32(237196311)), # 4p1se
     (4, UInt32(2125700233)), # 4p2uf
     (4, UInt32(2125700233)), # 4p2ue
@@ -24,7 +24,7 @@ const _layouts = (
     (4, UInt32(411255697)), # 4p2se
     (4, UInt32(3361720455)), # 4p3uf
     (5, UInt32(2211365841)), # 4p3ue
-    (5, UInt32(2237005085)), # 4p3sf
+    nothing,               # 4p3sf
     (4, UInt32(1326037653)), # 4p3se
 )
 @inline _layout(f) = _layouts[_tableindex(f)]
@@ -57,11 +57,13 @@ const _validation, _hashed, _shuffle_tables = let
     for k in 3:8, p in 1:k-1, s in (UNSIGNED,SIGNED), d in (FINITE,EXTENDED)
         f = Binary(k,p,s,d)
         push!(direct,_build_validation(f,false))
-        if k == 3 || k == 4
+        if _register_write(f)
             a = _build_validation(f,true)
-            push!(small,_register_check(f) ? a : UInt32[])
+            k == 3 && push!(small,_register_check(f) ? a : UInt32[])
             # The shuffle loads at least one entire 16-byte register.
             push!(bytes,vcat(map(x -> x % UInt8,a),zeros(UInt8,max(0,16-length(a)))))
+        elseif k == 4
+            push!(bytes,UInt8[])
         end
     end
     direct,small,bytes

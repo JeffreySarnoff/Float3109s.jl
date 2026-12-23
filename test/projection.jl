@@ -1,9 +1,8 @@
-
 const modes = (RoundNearest,RoundNearestTiesAway,RoundDown,RoundUp,RoundToZero,RoundToOdd)
 const saturations = (SatFinite,SatPropagate,SatNone)
 function checkformat(f::Binary{K,P}) where {K,P}
-    values = valueof.(decodedview(f))
-    for (i,x) in enumerate(values), rm in modes, sat in saturations
+    values = datum_values(Int(K),Int(P),is_signed(f),is_extended(f))
+    for (i,v) in enumerate(values), x in (Float32(v),v), rm in modes, sat in saturations
         expected = isinf(x) && sat === SatFinite ? i-2 : i-1
         @assert codeof(encode(f(x,rm,sat))) == expected (f,i,x,rm,sat)
     end
@@ -20,12 +19,37 @@ function checkformat(f::Binary{K,P}) where {K,P}
             end
         end
     end
+    # Independently select the expected endpoint or exceptional value.
+    finite = filter(isfinite,values)
+    lo,hi = extrema(finite)
     for x in (floatmax(Float64),-floatmax(Float64),nextfloat(0.0),-nextfloat(0.0),
               Inf,-Inf,NaN,-0.0), rm in modes, sat in saturations
         y = f(x,rm,sat)
-        @assert decode(encode(y)) === y
+        expected = extreme_value(x,rm,sat,lo,hi,pos[2],is_extended(f))
+        @assert valueof(y) === Float32(expected) (f,x,rm,sat)
+        @assert codeof(encode(y)) == findfirst(isequal(expected),values)-1 (f,x,rm,sat)
     end
     true
+end
+
+function extreme_value(x,rm,sat,lo,hi,step,extended)
+    isnan(x) && return NaN
+    iszero(x) && return 0.0
+    negative = x < 0
+    inward = rm === RoundToZero || rm === (negative ? RoundUp : RoundDown)
+    if abs(x) < step
+        away = rm === RoundToOdd || rm === (negative ? RoundDown : RoundUp)
+        away || return 0.0
+        !negative && return step
+        lo < 0 && return -step
+    end
+    endpoint = negative ? lo : hi
+    infinity = extended && (!negative || lo < 0) ? copysign(Inf,x) : NaN
+    sat === SatFinite && return endpoint
+    if sat === SatPropagate
+        return isinf(x) && isinf(infinity) ? infinity : endpoint
+    end
+    isfinite(x) && inward ? endpoint : infinity
 end
 
 @testset "Projection" begin

@@ -12,10 +12,11 @@ contain scalar and batch kernels and mapped reductions.
 The 108 forward tables contain 49,152 bytes of Float32 payload. They are
 built from the format equations and treated as immutable. A reverse-table
 prefix hit is only a candidate. Check the full host value on raw input.
-For small formats the SIMD layouts in `benchmark/encoding-layouts.csv`
-are keyed by width, precision, signedness and domain. The table initializer
-checks for collisions. AVX2 kernels handle whole blocks and leave scalar
-tails. Generic CPUs use portable loops.
+The hash widths and multipliers in `src/encode/validation.jl` follow
+the format index. Only the 18 formats that use byte shuffles have layouts.
+Initialization checks for collisions. Packed decode tables are built only
+for formats that use them with at least one carrier. AVX2 kernels handle
+whole blocks and leave scalar tails. Generic CPUs use portable loops.
 
 Format relationships use a precomputed 108 by 108 byte matrix. The 110
 code-preserving pairs include the two directions between signed extended

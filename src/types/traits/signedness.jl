@@ -1,17 +1,13 @@
-export UNSIGNED, SIGNED,
-    is_unsigned, is_signed, SignednessOf,
-    UnsignedFormat, SignedFormat, Signedness
-
-"""Signedness tag type for unsigned formats. Public, not exported; use `UNSIGNED` for its instance."""
+"""Signedness tag type for unsigned formats. Use `UNSIGNED` for its instance."""
 struct UnsignedFormat end
-"""Signedness tag type for signed formats. Public, not exported; use `SIGNED` for its instance."""
+"""Signedness tag type for signed formats. Use `SIGNED` for its instance."""
 struct SignedFormat end
 
 """
     is_unsigned(x)
 
 Return whether `x` describes an unsigned format. Accept a signedness tag type
-or instance, a binary format type or instance, or a datum type or instance.
+or instance, a binary format type or instance, or a Datum or Valum type or instance.
 """
 is_unsigned(::Type{UnsignedFormat}) = true
 is_unsigned(::Type{SignedFormat}) = false
@@ -19,7 +15,7 @@ is_unsigned(::Type{SignedFormat}) = false
     is_signed(x)
 
 Return whether `x` describes a signed format. Accept a signedness tag type
-or instance, a binary format type or instance, or a datum type or instance.
+or instance, a binary format type or instance, or a Datum or Valum type or instance.
 """
 is_signed(::Type{UnsignedFormat}) = false
 is_signed(::Type{SignedFormat}) = true
@@ -34,19 +30,14 @@ is_unsigned(::SignedFormat) = false
 is_signed(::UnsignedFormat) = false
 is_signed(::SignedFormat) = true
 
-"""Union of the two signedness tag types. Public, not exported; access as `Float3109s.Signedness`."""
+"""Union of the two signedness tag types. Use `is_signed` and `is_unsigned` to query signedness."""
 const Signedness = Union{UnsignedFormat, SignedFormat}
 const SignednessType = Union{Type{UnsignedFormat}, Type{SignedFormat}}
 const Signednesses = Union{SignednessType, Signedness}
 
-"""
-    SignednessOf(x)
-
-Return the signedness tag type for a format or datum **type**, and the tag
-instance for a format or datum **instance**. A signedness tag instance is
-returned unchanged. Use [`is_signed`](@ref) or [`is_unsigned`](@ref) for a Bool.
-"""
-SignednessOf(x::Signedness) = x
+"""Return the signedness tag instance for a format, value, type or tag."""
+signedness(x::Signedness) = x
+signedness(::Type{T}) where {T<:Signedness} = T()
 
 format_char(::Type{UnsignedFormat}) = UnsignedFormatChar
 format_char(::Type{SignedFormat}) = SignedFormatChar
@@ -56,8 +47,8 @@ format_char(::SignedFormat) = SignedInstanceChar
 Base.print(io::IO, x::Signednesses) =
     print(io, format_char(x))
 
-Base.show(io::IO, x::Signednesses) =
-    print(io, x)
+Base.show(io::IO, x::Signedness) = print(io, x)
+Base.show(io::IO, x::SignednessType) = print(io, x)
 
 Base.show(io::IO, ::MIME"text/plain", x::Signednesses) =
     print(io, x)

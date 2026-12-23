@@ -8,10 +8,10 @@ using Test
             for S in (F.UnsignedFormat, F.SignedFormat)
                 x = F.Binary(3, 1, S, D)
                 @test F.Binary(3, 1, S(), D()) === x
-                @test F.BitwidthOf(x) === F.IntFormat(3)
-                @test F.PrecisionOf(x) === F.IntFormat(1)
-                @test F.SignednessOf(x) === S()
-                @test F.DomainOf(x) === D()
+                @test F.bitwidth(x) === F.IntFormat(3)
+                @test F.precisionof(x) === F.IntFormat(1)
+                @test F.signedness(x) === S()
+                @test F.domain(x) === D()
                 @test F.Binary(3, 2, S, D) isa F.Binary
                 for (k, p) in ((2, 1), (0, 1), (-1, 1), (3, 0), (3, -1), (3, 4))
                     @test_throws ArgumentError F.Binary(k, p, S, D)
@@ -26,55 +26,18 @@ using Test
     end
 end
 
-@testset "Datum constructors and trait dispatch" begin
-    F = Float3109s
-    for S in (F.UnsignedFormat, F.SignedFormat), D in (F.FiniteFormat, F.ExtendedFormat)
-        format_type = F.BinaryFormat(5, 2, S, D)
-        format = F.Binary(format_type)
-        B = typeof(format)
-        for code in (UInt8(0x11), UInt16(0x11))
-            T = F.Datum{B, typeof(code)}
-            x = T(code)
-            @test F.Datum(format_type, code) === x
-            @test F.Datum(B, code) === x
-            @test F.Datum(format, code) === x
-            @test (@inferred F.codepoint(x)) === code
-            for arg in (F.AbstractDatum{B}, T, x)
-                @test (@inferred F.BitwidthOf(arg)) === F.IntFormat(5)
-                @test (@inferred F.PrecisionOf(arg)) === F.IntFormat(2)
-                @test (@inferred F.is_unsigned(arg)) === (S === F.UnsignedFormat)
-                @test (@inferred F.is_signed(arg)) === (S === F.SignedFormat)
-                @test (@inferred F.is_finite(arg)) === (D === F.FiniteFormat)
-                @test (@inferred F.is_extended(arg)) === (D === F.ExtendedFormat)
-                @test (@inferred F.FormatOf(arg)) === F.FormatOf(format)
-            end
-            for type in (F.AbstractDatum{B}, T)
-                @test (@inferred F.SignednessOf(type)) === S
-                @test (@inferred F.DomainOf(type)) === D
-            end
-            @test (@inferred F.SignednessOf(x)) === S()
-            @test (@inferred F.DomainOf(x)) === D()
-            @test x == F.Datum(format, code)
-            @test isequal(x, F.Datum(format, code))
-            @test hash(x) == hash(F.Datum(format, code))
-            @test !(x == F.Datum(format, code + one(code)))
-        end
-    end
-    @test_throws ArgumentError F.Datum(F.BinaryFormat(2, 1, F.UnsignedFormat, F.FiniteFormat), 0x01)
-end
-
 @testset "Binary inference and trait validation" begin
     F = Float3109s
     for S in (F.UnsignedFormat, F.SignedFormat), D in (F.FiniteFormat, F.ExtendedFormat)
         T = F.Binary{Int16(5), Int16(2), S, D}
         x = @inferred T()
-        @test (@inferred F.SignednessOf(T)) === S
-        @test (@inferred F.DomainOf(T)) === D
-        @test (@inferred F.SignednessOf(x)) === S()
-        @test (@inferred F.DomainOf(x)) === D()
+        @test (@inferred F.signedness(T)) === S()
+        @test (@inferred F.domain(T)) === D()
+        @test (@inferred F.signedness(x)) === S()
+        @test (@inferred F.domain(x)) === D()
         for arg in (T, x)
-            @test (@inferred F.BitwidthOf(arg)) === Int16(5)
-            @test (@inferred F.PrecisionOf(arg)) === Int16(2)
+            @test (@inferred F.bitwidth(arg)) === Int16(5)
+            @test (@inferred F.precisionof(arg)) === Int16(2)
             @test (@inferred F.is_unsigned(arg)) === (S === F.UnsignedFormat)
             @test (@inferred F.is_signed(arg)) === (S === F.SignedFormat)
             @test (@inferred F.is_finite(arg)) === (D === F.FiniteFormat)
@@ -94,9 +57,9 @@ end
         (F.SignedFormat, F.SignedStr, F.SignedFormatStr),
     ), D in (F.FiniteFormat, F.ExtendedFormat)
         T = F.Binary{Int16(5), Int16(2), S, D}
-        @test F.SignednessOf(T) === S
-        @test F.SignednessOf(T()) === S()
-        for (tag, expected) in ((F.SignednessOf(T), type_str), (F.SignednessOf(T()), instance_str))
+        @test F.signedness(T) === S()
+        @test F.signedness(T()) === S()
+        for (tag, expected) in ((S, type_str), (F.signedness(T()), instance_str))
             @test string(tag) === expected
             @test sprint(print, tag) == expected
             @test repr(MIME"text/plain"(), tag) == expected
@@ -111,9 +74,9 @@ end
         (F.ExtendedFormat, F.ExtendedStr, F.ExtendedFormatStr),
     ), S in (F.UnsignedFormat, F.SignedFormat)
         T = F.Binary{Int16(5), Int16(2), S, D}
-        @test F.DomainOf(T) === D
-        @test F.DomainOf(T()) === D()
-        for (tag, expected) in ((F.DomainOf(T), type_str), (F.DomainOf(T()), instance_str))
+        @test F.domain(T) === D()
+        @test F.domain(T()) === D()
+        for (tag, expected) in ((D, type_str), (F.domain(T()), instance_str))
             @test string(tag) === expected
             @test sprint(print, tag) == expected
             @test repr(tag) == expected
@@ -121,3 +84,12 @@ end
         end
     end
 end
+
+@test isempty(Test.detect_ambiguities(Float3109s))
+include("values.jl")
+include("codecs.jl")
+include("projection.jl")
+include("encoding.jl")
+include("views.jl")
+include("transcode.jl")
+include("../examples/projection.jl")

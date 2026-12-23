@@ -1,9 +1,3 @@
-export BinaryFormat, Binary,
-    BitwidthOf, PrecisionOf, SignednessOf, DomainOf,
-    is_unsigned, is_signed, is_finite, is_extended
-
-public FormatOf
-
 """
     BinaryFormat{K,P,S,D}
     BinaryFormat(K::Integer, P::Integer, S::Type, D::Type)
@@ -23,22 +17,22 @@ function BinaryFormat(K::Integer, P::Integer, ::Type{S}, ::Type{D}) where {
 end
 
 """
-    BitwidthOf(x)
+    bitwidth(x)
 
-Return the bitwidth parameter of a binary format or datum, supplied as a type
+Return the bitwidth parameter of a binary format or typed value, supplied as a type
 or an instance. Validated formats store this parameter as `Int16`.
 """
-BitwidthOf(::Type{<:BinaryFormat{K}}) where {K} = K
+bitwidth(::Type{<:BinaryFormat{K}}) where {K} = K
 """
-    PrecisionOf(x)
+    precisionof(x)
 
-Return the significand precision parameter of a binary format or datum,
+Return the significand precision parameter of a binary format or typed value,
 supplied as a type or an instance. Precision counts the implicit leading bit.
 Validated formats store this parameter as `Int16`.
 """
-PrecisionOf(::Type{<:BinaryFormat{K,P}}) where {K,P} = P
-SignednessOf(::Type{<:BinaryFormat{K,P,S}}) where {K,P,S} = S
-DomainOf(::Type{<:BinaryFormat{K,P,S,D}}) where {K,P,S,D} = D
+precisionof(::Type{<:BinaryFormat{K,P}}) where {K,P} = P
+signedness(::Type{<:BinaryFormat{K,P,S}}) where {K,P,S} = S()
+domain(::Type{<:BinaryFormat{K,P,S,D}}) where {K,P,S,D} = D()
 
 is_unsigned(::Type{<:BinaryFormat{K,P,S,D}}) where {K,P,S,D} =
     is_unsigned(S)
@@ -49,10 +43,10 @@ is_finite(::Type{<:BinaryFormat{K,P,S,D}}) where {K,P,S,D} =
 is_extended(::Type{<:BinaryFormat{K,P,S,D}}) where {K,P,S,D} =
     is_extended(D)
 
-BitwidthOf(::BinaryFormat{K}) where {K} = K
-PrecisionOf(::BinaryFormat{K,P}) where {K,P} = P
-SignednessOf(::BinaryFormat{K,P,S}) where {K,P,S} = S()
-DomainOf(::BinaryFormat{K,P,S,D}) where {K,P,S,D} = D()
+bitwidth(::BinaryFormat{K}) where {K} = K
+precisionof(::BinaryFormat{K,P}) where {K,P} = P
+signedness(::BinaryFormat{K,P,S}) where {K,P,S} = S()
+domain(::BinaryFormat{K,P,S,D}) where {K,P,S,D} = D()
 
 is_unsigned(::BinaryFormat{K,P,S,D}) where {K,P,S,D} =
     is_unsigned(S)
@@ -77,12 +71,13 @@ unsigned formats. Invalid bounds or nonconcrete tags raise `ArgumentError`;
 integers outside the `Int16` range raise `InexactError` during conversion.
 The explicit parameterized constructor requires `K` and `P` already be `Int16`.
 
-A format describes a layout; it does not encode or decode numbers.
+The exact codecs support `3 ≤ K ≤ 8` and `1 ≤ P < K` for both signedness tags.
+Use [`encode`](@ref) and [`decode`](@ref) with a supported format.
 
 ```jldoctest
 julia> f = Binary(5, 2, SIGNED, FINITE);
 
-julia> BitwidthOf(f), PrecisionOf(f), is_signed(f), is_finite(f)
+julia> bitwidth(f), precisionof(f), is_signed(f), is_finite(f)
 (5, 2, true, true)
 ```
 """
@@ -114,30 +109,43 @@ struct Binary{K, P, Σ, Δ} <: BinaryFormat{K, P, Σ, Δ}
     end
 end
 
-Binary(k::I, p::I, σ::Signedness, δ::Domain) where {I<:Integer} =
+Binary(k::Integer, p::Integer, σ::Signedness, δ::Domain) =
     Binary(k, p, typeof(σ), typeof(δ))
 
-function Binary(k::I, p::I, ::Type{S}, ::Type{D}) where {
-    I<:Integer, S<:Signedness, D<:Domain
+function Binary(k::Integer, p::Integer, ::Type{S}, ::Type{D}) where {
+    S<:Signedness, D<:Domain
 }
-    K = k
+    K = IntFormat(k)
     P = IntFormat(p)
     Binary{K, P, S, D}()
 end
 
 function Binary(T::Type{<:BinaryFormat})
-    Binary(BitwidthOf(T), PrecisionOf(T), SignednessOf(T), DomainOf(T))
+    Binary(bitwidth(T), precisionof(T), signedness(T), domain(T))
 end
 
 @inline Base.hash(x::Binary, h::UInt) = hash(typeof(x), h)
 
-"""
-    Float3109s.FormatOf(x)
+"""Return the concrete format instance associated with a format, typed value or type."""
+formatof(f::Binary) = f
+formatof(::Type{F}) where {F<:BinaryFormat} = Binary(F)
+const _Format = Union{Binary,Type{<:BinaryFormat}}
+const _Host = Union{Float32,Float64}
 
-Return the format type associated with `x`. For a `Binary` instance or a datum
-type/instance, return the parameterized abstract `BinaryFormat` supertype.
-For a format type, return that type unchanged (including a concrete `Binary`
-type). This function is public but not exported.
-"""
-FormatOf(x::Type{<:BinaryFormat{K,P,S,D}}) where {K,P,S,D} = x
-FormatOf(x::Binary) = supertype(typeof(x))
+function Base.show(io::IO, f::Binary)
+    print(io,"Binary(",bitwidth(f),", ",precisionof(f),", ",
+          is_signed(f) ? "SIGNED" : "UNSIGNED",", ",
+          is_extended(f) ? "EXTENDED" : "FINITE",")")
+end
+
+@inline function _checkformat(f::Binary{K,P}) where {K,P}
+    3 <= K <= 8 && 1 <= P < K ||
+        throw(ArgumentError("byte codecs require 3 ≤ K ≤ 8 and 1 ≤ P < K"))
+end
+
+# One dense index for the 27 supported (K,P) pairs, ordered by width.
+@inline _slot(k, p) = (k-2)*(k-1)÷2 - 1 + p
+@inline function _tableindex(f::Binary{K,P}) where {K,P}
+    i = _slot(Int(K), Int(P))
+    4*(i-1) + 2*is_signed(f) + is_extended(f) + 1
+end

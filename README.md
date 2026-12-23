@@ -1,37 +1,31 @@
-# Float3109s
+# Float3109s.jl
 
-[![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://JeffreySarnoff.github.io/Float3109s.jl/stable/)
-[![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://JeffreySarnoff.github.io/Float3109s.jl/dev/)
-[![Build Status](https://github.com/JeffreySarnoff/Float3109s.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/JeffreySarnoff/Float3109s.jl/actions/workflows/CI.yml?query=branch%3Amain)
-[![Coverage](https://codecov.io/gh/JeffreySarnoff/Float3109s.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/JeffreySarnoff/Float3109s.jl)
-
-Float3109s.jl describes binary floating-point formats using bitwidth,
-significand precision, signedness, and domain. It currently provides validated
-format instances, raw code-point storage, and metadata queries.
+Float3109s represents the small binary formats in the [local draft](docs/specs/latest.pdf).
+It supports 108 combinations of width (3 through 8 bits), precision (1 through
+width minus one), signedness and domain. Use Julia 1.14.
 
 ```julia
 using Float3109s
 
-f = Binary(5, 2, SIGNED, FINITE)
-x = Datum(f, 0x11)
+const B42SF = Binary(4, 2, SIGNED, FINITE)
+d = Datum(B42SF, 0x04)
+v = B42SF(1f0)
+@assert decode(d) === v && encode(v) === d
+@assert codeof(d) === 0x04 && valueof(v) === 1f0
 
-BitwidthOf(f), PrecisionOf(f)  # (5, 2)
-is_signed(x), is_finite(x)    # (true, true)
-Float3109s.codepoint(x)                 # 0x11, a raw UInt8 code
+# Exact construction rejects 1.125. Supply both policies to round it.
+@assert B42SF(1.125f0, RoundNearest, SatFinite) === v
+@assert valueof(B42SF(1.125f0, RoundUp, SatFinite)) === 1.5f0
+
+g = Binary(8, 4, SIGNED, EXTENDED)
+@assert valueof(decode(transcode(g, d))) === 1f0
 ```
 
-This package is in development. Encoding, decoding, and arithmetic are not yet
-implemented; `Datum` stores raw codes without interpreting their numeric values.
+A `Datum` stores one validated byte. A `Valum` stores the exact numerical
+member in four bytes. Both carry the format in their type. Use `decodedview(f)`
+for read-only access to the fixed format table, `decodedview(f, codes)` to
+follow a sequence of codes, and `decode!` to fill a reusable buffer.
 
-Install from the repository with Julia 1.12.6 or a compatible later 1.x release:
-
-```julia
-using Pkg
-Pkg.add(url="https://github.com/JeffreySarnoff/Float3109s.jl")
-```
-
-Read the [getting started guide](docs/src/10-getting-started.md),
-[concepts](docs/src/20-concepts.md), [examples](docs/src/70-examples.md), and
-[API reference](docs/src/95-reference.md). The
-[developer guide](docs/src/91-developer.md) explains how to run tests and build
-the documentation locally.
+Start with the [manual](docs/src/index.md), run the [example](examples/projection.jl)
+or consult the [benchmarks](benchmark/README.md). For a local checkout, run
+`julia --project=. -e 'using Pkg; Pkg.test()'` in the repository root.

@@ -1,49 +1,19 @@
-```@meta
-CurrentModule = Float3109s
-DocTestSetup = :(using Float3109s)
-```
+# Float3109s.jl
 
-# Float3109s
+Float3109s converts between small binary encodings and their exact numerical
+values. The package implements signed and unsigned, finite and extended binary
+formats with 3–8 bits and precision from 1 through one less than the width.
 
-Float3109s.jl provides binary format descriptions and raw code-point containers
-for work on small floating-point formats. A format has four parameters: bitwidth,
-significand precision, signedness, and domain.
+| Goal | Operation |
+|---|---|
+| Interpret an integer as a code | `Datum(f, c)` |
+| Require an exact numerical member | `f(x)` |
+| Round a number into a format | `f(x, RoundNearest, SatFinite)` |
+| Get the corresponding code or number | `encode(v)` or `decode(d)` |
+| Keep the representation and change format exactly | `transcode(g, x)` |
+| Inspect every code in order | `decodedview(f)` |
+| Fill a reusable output vector | `encode!`, `decode!` or `transcode!` |
 
-```jldoctest
-julia> f = Binary(5, 2, SIGNED, FINITE);
-
-julia> BitwidthOf(f), PrecisionOf(f), is_signed(f), is_finite(f)
-(5, 2, true, true)
-
-julia> x = Datum(f, 0x11);
-
-julia> Float3109s.codepoint(x)
-0x11
-```
-
-The package is in development. It currently validates format parameters, stores
-raw `UInt8` and `UInt16` codes, and supports trait queries and structural equality.
-Numeric encoding, decoding, rounding, and arithmetic are not implemented.
-See [Implementation status](@ref status) for the current limits.
-
-## Read the documentation
-
-| Page | What it covers |
-|:--|:--|
-| [Getting started](@ref getting-started) | Install, construct a format, and store a code |
-| [Concepts](@ref concepts) | The four parameters and the type/instance model |
-| [Binary formats](@ref formats) | Constructors, validation, queries, and tag display |
-| [Datums](@ref datums) | Raw storage, equality, and format identity |
-| [Examples](@ref examples) | Complete recipes checked during the docs build |
-| [Reference](@ref reference) | Every exported and public binding |
-| [Implementation status](@ref status) | Supported behavior and present limits |
-| [Developing and contributing](@ref developing) | Source layout, tests, and documentation builds |
-
-## Relationship to AIFloats.jl
-
-The organization of this manual follows the local AIFloats.jl documentation:
-learn the model, try examples, consult the reference, then read developer notes.
-The APIs differ. Here, `Binary(...)` returns a **format instance**, trait accessors
-return **tag types or tag instances**, and `Datum(f, code)` stores a **raw code**.
-Examples from AIFloats.jl that decode values, apply projections, or perform
-arithmetic do not apply to this repository.
+Follow [Getting started](10-getting-started.md) for a complete example.
+The [reference](95-reference.md) lists the public API. See
+[Scope](50-status.md) for numerical limits.

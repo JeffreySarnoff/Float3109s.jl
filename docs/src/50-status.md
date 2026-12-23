@@ -1,38 +1,24 @@
-```@meta
-CurrentModule = Float3109s
-DocTestSetup = :(using Float3109s)
+# Scope
+
+The implementation follows the binary format and deterministic projection
+rules in §§4.2 and 4.7 of `docs/specs/latest.pdf`. Exact conversion covers
+108 formats and 12,288 format/code combinations. Keep gradual underflow
+enabled. Code 1 of unsigned (8, 1) represents the Float32 subnormal
+`2.0^-127`.
+
+Projection supports six deterministic rounding modes and three saturation
+policies. Stochastic rounding and general target-format arithmetic are
+outside this API. Extract the host value to compute explicitly. Rounding
+a host intermediate can lose information before projection.
+
+```@example
+using Float3109s
+f = Binary(4, 2, SIGNED, FINITE)
+a = f(1.25f0 + 2f0^-30, RoundNearest, SatFinite)
+b = f(1.25 + 2.0^-30, RoundNearest, SatFinite)
+@assert a === f(1.0) && b === f(1.5)
+(valueof(a), valueof(b))
 ```
 
-# [Implementation status](@id status)
-
-This page describes the current source tree. It does not claim standards
-conformance or the behavior of the separate AIFloats.jl implementation.
-
-| Area | Current behavior |
-|:--|:--|
-| Format construction | Validated zero-field `Binary` instances; abstract `BinaryFormat` descriptions |
-| Parameter storage | `Int16` bitwidth and precision in validated formats |
-| Signedness and domain | Two tag types per trait, singleton tags, predicates, Unicode display |
-| Metadata queries | Bitwidth, precision, signedness, domain, and format identity on types and instances |
-| Datum storage | One raw `UInt8` or `UInt16` code per datum |
-| Datum equality and hashing | Concrete format identity plus stored code; carrier width may differ |
-| Numeric encoding and decoding | Not implemented |
-| Arithmetic, rounding, and saturation | Not implemented |
-| Numerical classification and ordering | Not implemented |
-| Packed arrays and shared-scale blocks | Not implemented |
-| Generated format aliases | Not implemented |
-
-## Current limits
-
-- `Binary` validates the parameters independently of datum storage. It permits
-  widths greater than 16, while `Datum` only offers 8-bit and 16-bit carriers.
-- Datum construction does not reject codes above the format's bitwidth and does
-  not verify carrier capacity.
-- `is_finite` is a format-domain query. It does not inspect a raw code, and it is
-  separate from Base's `isfinite` numeric predicate.
-- A datum's `AbstractFloat` ancestry does not supply the missing numeric methods.
-- Loading the module currently runs and prints a small demonstration in
-  `src/Float3109s.jl`.
-
-The [reference](@ref reference) describes the supported interface; the
-[developer guide](@ref developing) maps it to source and tests.
+In this example the Float32 sum loses the increment and lands on the
+tie. Float64 preserves this increment but can lose smaller ones.

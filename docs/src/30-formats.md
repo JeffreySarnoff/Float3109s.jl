@@ -1,95 +1,28 @@
-```@meta
-CurrentModule = Float3109s
-DocTestSetup = :(using Float3109s)
+# Binary formats
+
+`Binary(K, P, signedness, domain)` creates a zero-field format. `K` counts
+all bits and `P` includes the implicit leading significand bit. Both are
+stored as `Int16` type parameters. Use `SIGNED` or `UNSIGNED` and `FINITE`
+or `EXTENDED`. An extended format includes positive infinity and, when
+signed, negative infinity. Both domains include NaN.
+
+```@example
+using Float3109s
+f = Binary(4, 2, SIGNED, FINITE)
+F = typeof(f)
+@assert formatof(F) === formatof(Datum(f, 4)) === f
+@assert signedness(F) === SIGNED && domain(f) === FINITE
+(bitwidth(f), precisionof(F), is_signed(f), is_extended(F))
 ```
 
-# [Binary formats](@id formats)
+`Binary` accepts widths above two and positive precision up to `K-1`
+for signed formats or `K` for unsigned formats. Descriptions can therefore
+extend beyond the codec family. Codecs, typed payloads and projection
+require `3 ≤ K ≤ 8` and `1 ≤ P < K`. Unsupported descriptions raise
+`ArgumentError` at those boundaries.
 
-## Construct with tags or tag types
-
-The convenience constructor accepts either both tag instances or both tag types.
-Integers are converted to `Int16` before parameter validation.
-
-```jldoctest formats
-julia> f = Binary(5, 2, SIGNED, FINITE);
-
-julia> Binary(5, 2, Float3109s.SignedFormat, Float3109s.FiniteFormat) === f
-true
-
-julia> Binary(Int32(5), Int8(2), SIGNED, FINITE) === f
-true
-
-julia> typeof(BitwidthOf(f)) === Int16
-true
-```
-
-The explicit type spelling requires `Int16` parameters already:
-
-```jldoctest formats
-julia> B = Binary{Int16(5),Int16(2),Float3109s.SignedFormat,Float3109s.FiniteFormat};
-
-julia> B() === f
-true
-```
-
-## Abstract format descriptions
-
-[`BinaryFormat`](@ref) constructs an abstract type, without checking numeric
-bounds or converting the integer parameters. `Binary(F)` constructs a validated,
-normalized instance from it. The raw abstract type can therefore have a different
-parameter representation from the instance's abstract supertype.
-
-```jldoctest formats
-julia> F = BinaryFormat(5, 2, Float3109s.SignedFormat, Float3109s.FiniteFormat);
-
-julia> isabstracttype(F), Binary(F) === f
-(true, true)
-
-julia> typeof(BitwidthOf(F)) === Int, typeof(BitwidthOf(Binary(F))) === Int16
-(true, true)
-```
-
-## Validation
-
-| Condition | Result |
-|:--|:--|
-| `K <= 2` | `ArgumentError` |
-| `P <= 0` | `ArgumentError` |
-| Signed format with `P >= K` | `ArgumentError` |
-| Unsigned format with `P > K` | `ArgumentError` |
-| Direct `Binary{K,P,S,D}()` with non-`Int16` numeric parameters | `ArgumentError` |
-| Nonconcrete signedness or domain tags | Rejected |
-| Convenience constructor integer outside `Int16` range | `InexactError` |
-
-```jldoctest formats
-julia> Binary(3, 3, UNSIGNED, FINITE) isa Binary
-true
-
-julia> Binary(3, 3, SIGNED, FINITE)
-ERROR: ArgumentError: P (3) must be less than K (3) for signed formats
-[...]
-```
-
-## Tag display
-
-Tag types and tag instances have distinct Unicode display glyphs. The format
-itself uses Julia's default struct display.
-
-| Trait | Type glyph | Instance glyph | Exported instance |
-|:--|:--|:--|:--|
-| Unsigned | `𝙐` | `𝘜` | `UNSIGNED` |
-| Signed | `𝙎` | `𝘚` | `SIGNED` |
-| Finite | `𝙁` | `𝘍` | `FINITE` |
-| Extended | `𝙀` | `𝘌` | `EXTENDED` |
-
-```jldoctest formats
-julia> string(Float3109s.SignedFormat), string(SIGNED)
-("𝙎", "𝘚")
-
-julia> string(Float3109s.ExtendedFormat), string(EXTENDED)
-("𝙀", "𝘌")
-```
-
-Prefer predicates such as `is_signed(f)` for logic; display strings are for
-reading. `is_finite(f)` queries the domain tag, not the numerical finiteness of a
-particular code point.
+`BinaryFormat` is the abstract descriptor. `BinaryFormat(K, P, S, D)`
+takes tag types and constructs an abstract type without validating the bounds.
+Use `Binary(T)` to normalize a fully specified descriptor. Query functions
+return tag instances for both types and objects. The concrete tag types are
+qualified names such as `Float3109s.SignedFormat`.

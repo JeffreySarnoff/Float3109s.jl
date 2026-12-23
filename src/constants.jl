@@ -1,8 +1,6 @@
 const IntFormat = Int16
 
-const ByteDatum = UInt8
-const WordDatum = UInt16
-const UIntDatum = Union{ByteDatum, WordDatum}
+const UIntDatum = Union{UInt8,UInt16}
 
 # short string forms for types
 const UnsignedFormatChar = '𝙐'        # \bisansU
@@ -25,10 +23,3 @@ const FiniteInstanceChar = '𝘍'    # \isansF
 const ExtendedInstanceChar = '𝘌'  # \isansE
 const FiniteFormatStr = string(FiniteInstanceChar)
 const ExtendedFormatStr = string(ExtendedInstanceChar)
-
-export IntFormat, ByteDatum, WordDatum, UIntDatum
-export UnsignedFormatChar, SignedFormatChar, UnsignedStr, SignedStr
-export FiniteFormatChar, ExtendedFormatChar, FiniteStr, ExtendedStr
-export UnsignedInstanceChar, SignedInstanceChar, UnsignedFormatStr, SignedFormatStr
-export FiniteInstanceChar, ExtendedInstanceChar, FiniteFormatStr, ExtendedFormatStr
-

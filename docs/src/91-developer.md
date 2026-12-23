@@ -1,70 +1,48 @@
-# [Developing and contributing](@id developing)
+# Development and verification
 
-Run the following commands from the repository root.
+## Invariants and source layout
 
-## Source layout
+`src/types` defines metadata and the two isbits payloads. Only construct
+trusted payloads after validating input or establishing membership from
+a table, projection or exact embedding. `src/codec` shares buffer checks,
+table construction and read-only view behavior. `src/projection` rounds
+the magnitude index and applies saturation. `src/encode` and `src/decode`
+contain scalar and batch kernels and mapped reductions.
 
-| Path | Responsibility |
-|:--|:--|
-| `src/Float3109s.jl` | Module includes and current load-time demonstration |
-| `src/constants.jl` | Internal parameter and carrier aliases; display characters |
-| `src/types/traits/signedness.jl` | Signedness tags, queries, and display |
-| `src/types/traits/domain.jl` | Domain tags, queries, and display |
-| `src/types/Binary.jl` | Format descriptions, validation, and metadata |
-| `src/types/Datum.jl` | Raw code containers, metadata, equality, and hashing |
-| `test/runtests.jl` | Active test suite |
-| `docs/src/` | Published manual pages |
-| `docs/make.jl` | Explicit navigation, documentation checks, and deployment configuration |
+The 108 forward tables contain 49,152 bytes of Float32 payload. They are
+built from the format equations and treated as immutable. A reverse-table
+prefix hit is only a candidate. Check the full host value on raw input.
+For small formats the SIMD layouts in `benchmark/encoding-layouts.csv`
+are keyed by width, precision, signedness and domain. The table initializer
+checks for collisions. AVX2 kernels handle whole blocks and leave scalar
+tails. Generic CPUs use portable loops.
 
-`test/signedness0.jl` is a standalone prototype; `runtests.jl` does not include it.
+Format relationships use a precomputed 108 by 108 byte matrix. The 110
+code-preserving pairs include the two directions between signed extended
+(3, 1) and (3, 2). Another 1,269 pairs preserve every number but change
+some codes. The other 10,285 pairs require target membership checks.
+Valum embeddings reuse canonical bits. Code conversions can lazily publish
+a 256-entry UInt16 mapping with 256 marking invalid entries. Publication
+uses acquire/release atomics. Concurrent first calls may build equivalent
+complete tables. A scalar conversion never populates the cache.
 
-## Run tests
+## Reproducing checks
+
+Run from the repository root on Julia 1.14.
 
 ```sh
 julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
-```
-
-The suite covers format parameter bounds, type inference, datum constructors,
-trait dispatch, equality and hashing of matching datums, and tag display.
-
-## Build documentation
-
-Prepare the documentation environment once:
-
-```sh
-julia --project=docs -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate()'
-```
-
-Build the HTML site and run the manual's doctests:
-
-```sh
+julia --project=. --startup-file=no -t4 test/runtests.jl
+julia --project=. --startup-file=no -Cgeneric test/runtests.jl
+julia --project=. examples/projection.jl
+julia --project=docs -e 'using Pkg; Pkg.instantiate()'
 julia --project=docs docs/make.jl
+julia --project=. -O3 -t1 benchmark/codecs.jl 4p2sf
 ```
 
-Open `docs/build/index.html` for a local preview. The build uses flat HTML paths
-locally so links work when opened as files. Generated output is ignored by Git.
-Deployment is handled by the existing documentation CI job using Documenter.
-Running the build locally does not publish the site.
-
-To run only source docstring doctests:
-
-```sh
-julia --project=docs -e 'using Float3109s, Documenter; DocMeta.setdocmeta!(Float3109s, :DocTestSetup, :(using Float3109s); recursive=true); doctest(Float3109s)'
-```
-
-The full site build also checks examples in `docs/src`. `PAGES` in `docs/make.jl`
-is the navigation source of truth; add each new page there. The build rejects
-missing or unlisted Markdown pages, public bindings without docstrings, and
-public docstrings omitted from the manual.
-
-## Contribute
-
-Report issues and propose changes in the
-[GitHub repository](https://github.com/JeffreySarnoff/Float3109s.jl).
-For a bug report, include the Julia version, format parameters, raw code and
-carrier type if relevant, and a small reproducer with expected and actual
-behavior.
-
-When extending the package, update source docstrings and the relevant guide,
-add tests for changed behavior, and run the test suite and documentation build.
-Keep the [implementation status](@ref status) aligned with the supported API.
+`test/codecs.jl` independently enumerates significands. `test/projection.jl`
+checks midpoint neighbors and special inputs. `test/transcode.jl` checks
+every pair mapping against independently enumerated numbers and exercises
+public conversions and concurrent first use. The manual executes examples
+and checks public docstrings. Keep optimization decisions separate from
+conformance tests. Measurement details are in `benchmark/README.md`.

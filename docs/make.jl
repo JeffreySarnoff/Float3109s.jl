@@ -3,16 +3,17 @@ using Documenter
 
 DocMeta.setdocmeta!(Float3109s, :DocTestSetup, :(using Float3109s); recursive=true)
 
-# Keep the learning path explicit, as in AIFloats.jl's documentation.
 const PAGES = [
     "Home" => "index.md",
     "Getting started" => "10-getting-started.md",
     "Concepts" => "20-concepts.md",
     "Binary formats" => "30-formats.md",
-    "Datums" => "40-datums.md",
+    "Equality and identity" => "40-datums.md",
+    "Exact conversion and tables" => "45-codecs.md",
+    "Projection" => "46-projection.md",
     "Examples" => "70-examples.md",
     "Reference" => "95-reference.md",
-    "Implementation status" => "50-status.md",
+    "Scope" => "50-status.md",
     "Developing and contributing" => "91-developer.md",
 ]
 

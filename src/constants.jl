@@ -26,4 +26,9 @@ const ExtendedInstanceChar = '𝘌'  # \isansE
 const FiniteFormatStr = string(FiniteInstanceChar)
 const ExtendedFormatStr = string(ExtendedInstanceChar)
 
+export IntFormat, ByteDatum, WordDatum, UIntDatum
+export UnsignedFormatChar, SignedFormatChar, UnsignedStr, SignedStr
+export FiniteFormatChar, ExtendedFormatChar, FiniteStr, ExtendedStr
+export UnsignedInstanceChar, SignedInstanceChar, UnsignedFormatStr, SignedFormatStr
+export FiniteInstanceChar, ExtendedInstanceChar, FiniteFormatStr, ExtendedFormatStr
 

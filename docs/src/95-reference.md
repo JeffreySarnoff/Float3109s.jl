@@ -62,8 +62,14 @@ transcode!
 ## Projection
 
 ```@docs
+Projection
+roundof
+satof
 project
 RoundToOdd
+StochasticA
+StochasticB
+StochasticC
 SaturationMode
 SatFinite
 SatPropagate

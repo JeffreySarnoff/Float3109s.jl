@@ -13,8 +13,9 @@ v = B42SF(1f0)
 @assert decode(d) === v && encode(v) === d
 @assert codeof(d) === 0x04 && valueof(v) === 1f0
 
-# Exact construction rejects 1.125. Supply both policies to round it.
-@assert B42SF(1.125f0, RoundNearest, SatFinite) === v
+# Exact construction rejects 1.125. Reuse a projection to round it.
+const NearestFinite = Projection(RoundNearest, SatFinite)
+@assert B42SF(1.125f0, NearestFinite) === v
 @assert valueof(B42SF(1.125f0, RoundUp, SatFinite)) === 1.5f0
 
 g = Binary(8, 4, SIGNED, EXTENDED)
@@ -25,6 +26,11 @@ A `Datum` stores one validated byte. A `Valum` stores the exact numerical
 member in four bytes. Both carry the format in their type. Use `decodedview(f)`
 for read-only access to the fixed format table, `decodedview(f, codes)` to
 follow a sequence of codes, and `decode!` to fill a reusable buffer.
+
+[Projection](docs/src/46-projection.md) combines rounding and saturation.
+Choose any of six deterministic modes or three stochastic variants with
+up to 16 caller-supplied bits. See the [design](docs/specs/design/projectionart.md)
+for the threshold rules and measurements.
 
 Start with the [manual](docs/src/index.md), run the [example](examples/projection.jl)
 or consult the [benchmarks](benchmark/README.md). For a local checkout, run

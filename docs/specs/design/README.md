@@ -2,6 +2,8 @@
 
 [Read the ten-page design document](design.pdf) · [Run the examples](examples.jl) · [Browse the package manual](../../src/index.md)
 
+[Projection as an ordered pair](projectionart.md) describes the current Julia interface, including stochastic samples up to 16 bits.
+
 Float3109s gives each supported binary format two representations. A `Datum`
 stores a code in one byte. A `Valum` stores its exact Float32 value in four
 bytes. Both carry the format in their type. This lets the implementation
@@ -9,8 +11,8 @@ validate external data once and use specialized kernels on trusted inputs.
 
 The document follows signed finite (4, 2) from code `0x04` through exact
 conversion, rounding, vector access and AVX2 unpacking. It describes
-[the package entry point](../../../src/Float3109s.jl) and its dependencies
-at revision `9d517fc`. The [local P3109/D1 draft](../latest.pdf) supplies
+[the package entry point](../../../src/Float3109s.jl) and its dependencies.
+Source links follow the `main` branch. The [local P3109/D1 draft](../latest.pdf) supplies
 numerical terminology. The [manual](../../src/45-codecs.md) describes how
 to call the codecs.
 
@@ -57,7 +59,7 @@ typst compile design.typ design.pdf
 ```
 
 Edit [design.typ](design.typ) for content and [style.typ](style.typ) for
-layout and revision links. The PDF reads named sections from
+layout and source links. The PDF reads named sections from
 [examples.jl](examples.jl) at compile time. Keep the `# -- name` separators
 intact. After a revision, check the source links, page numbers, reading
 guide and chart against the corresponding files before publishing.

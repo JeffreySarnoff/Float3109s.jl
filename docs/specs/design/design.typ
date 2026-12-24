@@ -34,7 +34,7 @@
   [10],[#link((page: 10, x: 0pt, y: 0pt))[How can a change be checked?]],[Evidence, limitations and regression tests],
 )
 #v(1fr)
-#text(10pt,fill:dim)[*Scope.* This document describes the implementation at revision #raw(revision.slice(0,7)). Numerical terminology follows the local IEEE P3109/D1 draft, especially §§4.2 and 4.7. The draft is unapproved. This document makes no conformance claim.]
+#text(10pt,fill:dim)[*Scope.* Source links follow the #raw(revision) branch. Numerical terminology follows the local IEEE P3109/D1 draft, especially §§4.2 and 4.7. The draft is unapproved. This document makes no conformance claim.]
 
 #start("02","Architecture",[Where each decision lives],[The central design choice is to check external data when it enters a format. Subsequent operations can use the format carried by the value’s type.])
 
@@ -43,7 +43,7 @@
   [Operation],[Caller chooses],[Guarantee],
   [Representation change],[`encode(v)` or `decode(d)`],[Same format, same member],
   [Exact format change],[`transcode(g, x)`],[Same number and representation kind, or failure],
-  [Projection],[`g(x, rounding, saturation)`],[A member of the chosen format under both policies],
+  [Projection],[`g(x, policy)`],[A member of the chosen format under both policies],
 )
 For example, converting 1.0 from four to eight bits may change the code. In signed finite (4, 2), rounding 1.125 to nearest gives 1.0. Keeping these decisions separate prevents an exact conversion from silently choosing a rounding policy.
 
@@ -61,7 +61,7 @@ The entry point includes the files in dependency order within a single Julia mod
 == Where to extend the library
 For a new vector kernel, keep validation and format dispatch at the existing entry point. Specialize only the loop that consumes valid inputs. For a new numerical policy, extend projection and leave exact membership unchanged.
 
-#note[Deliberate limits.][The library supplies deterministic projection and host reductions. General target-format arithmetic, stochastic rounding and a packed bitstream format lie outside this interface.]
+#note[Deliberate limits.][The library accepts caller-supplied stochastic samples. Random generation, general target-format arithmetic and a packed bitstream format lie outside this interface.]
 #sources("src/Float3109s.jl","src/codec/tables.jl","src/types/values.jl")
 
 #start("03","Representation",[What a value guarantees],[The format is a zero-field object. Its concrete type carries width, precision, signedness and domain, so a vector pays for one payload per element.])
@@ -120,10 +120,10 @@ Signed scalar encoding indexes by the sign, exponent and leading fraction bits. 
 #note[Counterexample.][For `Binary(4, 2, SIGNED, FINITE)`, 1.125 and 1.0 share the same sign, exponent and leading fraction bit. Both select code 4 in the reverse table. Only 1.0 equals its decoded value. This is why a trusted Valum can skip the comparison.]
 #sources("src/codec/tables.jl","src/decode/scalar.jl","src/encode/scalar.jl")
 
-#start("05","Numerical policy",[When the number may change],[A one-argument call `f(x)` requires exact membership. To accept an inexact Float32 or Float64, supply both policies to `project(f, x, rm, sat)` or equivalently `f(x, rm, sat)`. Both return a Valum.])
+#start("05","Numerical policy",[When the number may change],[A one-argument call `f(x)` requires exact membership. Choose `p = Projection(rounding, saturation)`. The calls `f(x, p)`, `p(f, x)` and `project(f, x, p)` return the same Valum.])
 
 == Round on the unbounded grid
-For a nonzero finite magnitude $a$, choose $e=max(floor(log_2 a),1-B)$ and scale to $z=a dot 2^(P-1-e)$ in Float64. The lower magnitude index is $m=(e+B-1)q+floor(z)$. The fractional remainder $r=z-floor(z)$ determines whether to advance by one. An increment carries naturally into the next exponent. Index parity also handles $P=1$.
+For a nonzero finite magnitude $a$, choose $e=max(floor(log_2 a),1-B)$ and scale to $z=a dot 2^(P-1-e)$ in Float64. The lower magnitude index is $m=(e+B-1)q+floor(z)$. The fractional remainder $r=z-floor(z)$ determines whether to advance by one. Use index parity even for $P=1$.
 
 #table(columns:(2fr,3.4fr),
   [Rounding mode],[Advance the magnitude index when…],
@@ -133,8 +133,9 @@ For a nonzero finite magnitude $a$, choose $e=max(floor(log_2 a),1-B)$ and scale
   [`RoundUp`  /  `RoundDown`],[Inexact and positive / inexact and negative, respectively.],
   [`RoundToOdd`],[Inexact and $m$ is even. Exact inputs retain their index.],
 )
+`StochasticA`, `StochasticB` and `StochasticC` accept 0–16 supplied bits. Scale $r$ by $2^N$ and use floor, nearest ties up or nearest ties even, respectively. Advance if this integer plus the sample reaches $2^N$.
 == Resolve the range
-NaN maps to the format’s NaN. Either input zero or a rounded zero gives positive zero. Infinities skip rounding. A remaining negative result in an unsigned format lies below the lower bound. For out-of-range results, the exceptional value is infinity of the requested sign if available, otherwise NaN.
+NaN maps to the format’s NaN. Zero is canonical. Infinities skip rounding. For overflow, the exceptional result is infinity of the requested sign when available, otherwise NaN.
 
 #table(columns:(1.4fr,4fr),
   [Saturation mode],[Action outside the finite interval],

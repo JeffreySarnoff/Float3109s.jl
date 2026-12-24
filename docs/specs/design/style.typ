@@ -1,4 +1,4 @@
-#let revision = "9d517fcf151524170787dda91db47be2ba751bdc"
+#let revision = "main"
 #let ink = rgb("#112d43")
 #let teal = rgb("#006c68")
 #let dim = rgb("#446072")
@@ -18,7 +18,7 @@
     footer: context [
       #line(length: 100%, stroke: 0.6pt + rule)
       #v(4pt)
-      #text(8.3pt,fill: dim)[Binary formats   /   Source revision #raw(revision.slice(0,7))]
+      #text(8.3pt,fill: dim)[Binary formats   /   Source branch #raw(revision)]
       #h(1fr)#text(8.5pt,weight: "bold",fill: teal)[#counter(page).display("01")  /  #counter(page).final().first()]
     ])
   set text(font: ("Source Sans 3","Source Sans Pro","Libertinus Serif"),size: 12.1pt, fill: ink,lang: "en")

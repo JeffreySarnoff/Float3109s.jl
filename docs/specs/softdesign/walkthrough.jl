@@ -17,10 +17,11 @@ v = @inferred decode(d)
 @test !signbit(f(-0.0))
 
 # -- project
+@test f === Binary(4, 2, SIGNED, FINITE)
 x = 1.25 + 2.0^-30
-rn(y) = f(y, RoundNearest, SatFinite)
-@test rn(x) === f(1.5)
-@test rn(Float32(x)) === f(1.0)
+p = Projection(RoundNearest, SatFinite)
+@test p(f, x) === f(1.5)
+@test f(Float32(x), p) === f(1.0)
 e = Binary(4, 2, SIGNED, EXTENDED)
 @test e(4.0, RoundUp, SatPropagate) === e(2.0)
 @test e(Inf, RoundUp, SatPropagate) === e(Inf)

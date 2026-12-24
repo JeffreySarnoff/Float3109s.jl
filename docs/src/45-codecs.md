@@ -52,7 +52,7 @@ constructed through the API. Never forge typed data with `reinterpret` or
 consume uninitialized storage.
 
 `transcode(g, v)` and `transcode(g, d)` preserve the number exactly.
-For a different numerical result use `project(g, valueof(v), r, s)`.
+To allow rounding, use `project(g, valueof(v), p)` with a [Projection](46-projection.md) `p`.
 `encode!(ds, decodedview(src))` can copy or change codes directly.
 `decode!(vs, encodedview(src))` can copy same-format Valums directly.
 

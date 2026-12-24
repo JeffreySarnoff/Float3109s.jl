@@ -18,6 +18,14 @@ processes at least 262,144 inputs across repetitions. The per-call overhead
 matters for short vectors. Time on other CPUs and under different cache
 pressure can vary. All 4,860 codec rows measured zero allocated bytes.
 
+## Projection
+
+Run `julia --project=. -O3 -t1 benchmark/projection.jl` to compare a
+first-class policy and separate mode arguments for every rounding mode
+with `SatFinite`. The indexed trial supplies a different 16-bit sample per
+element. The script uses 16,384 Float64 inputs and reuses a Valum buffer.
+See [the design note](../docs/specs/design/projectionart.md) for the results.
+
 ## Four-bit unpacking
 
 The AVX2 path uses SIMD.jl 3.7.2 to unpack eight codes per block. For signed

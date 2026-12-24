@@ -1,5 +1,5 @@
 #let folio(n) = if n < 10 { "0" + str(n) } else { str(n) }
-#let rev = "5d8c7a210cacedc9a58b882197a08f176b1140f3"
+#let rev = "main"
 #let ink = rgb("#182847")
 #let blue = rgb("#304ba4")
 #let mint = rgb("#d7f3e8")
@@ -13,7 +13,7 @@
 #let book(body) = {
   set document(title:"Float3109s.jl | Julia software design",description:"An illustrated guide to specialization, ownership and numerical kernels.")
   set page(width:820pt,height:572pt,margin:(x:38pt,y:43pt),
-    header:context [#tag("Float3109s.jl") #h(9pt) #text(size:9pt,fill:gray)[JULIA SOFTWARE DESIGN] #h(1fr) #text(size:9pt,fill:gray)[SOURCE  /  #rev.slice(0,7)] #h(12pt) #tag(folio(counter(page).get().first()))],
+    header:context [#tag("Float3109s.jl") #h(9pt) #text(size:9pt,fill:gray)[JULIA SOFTWARE DESIGN] #h(1fr) #text(size:9pt,fill:gray)[SOURCE  /  #rev] #h(12pt) #tag(folio(counter(page).get().first()))],
     footer:context [#line(length:100%,stroke:0.6pt+rule) #v(3pt)
       #text(9pt,fill:gray)[#if counter(page).get().first() > 1 {link((page:1,x:0pt,y:0pt))[Return to map]} else {[Select a topic to navigate]} #h(1fr) Float3109s.jl     /     Engineering guide]])
   set text(font:"Source Sans 3",size:12.9pt,fill:ink,lang:"en")

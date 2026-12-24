@@ -138,14 +138,14 @@
 ]
 #src("src/encode/scalar.jl","src/decode/scalar.jl","src/types/values.jl")
 
-#section[How rounding enters the call][The extra arguments select projection. The one-argument call still requires exact membership.]
+#section[How rounding enters the call][A Projection pairs rounding with saturation. The one-argument call `f(x)` still requires exact membership.]
 #cols[
   #fig("06   /   Projection · finite, nonzero input")[
     #flow(boxy[Float32 or Float64],boxy[Scale in Float64],boxy[Lower grid index])
     #down
-    #boxy[Apply rounding to the magnitude index using sign, remainder and parity]
+    #boxy[`roundof(p)` → decide whether to advance the magnitude index]
     #down
-    #grid(columns:(1fr,1fr),gutter:8pt,boxy(kind:1)[In range → use code],boxy(kind:2)[Outside → apply saturation])
+    #grid(columns:(1fr,1fr),gutter:8pt,boxy(kind:1)[In range → use code],boxy(kind:2)[Outside → use `satof(p)`])
     #down
     #boxy(kind:3)[Decode the selected code to a canonical Valum]
   ]
@@ -162,7 +162,8 @@
   == Resolve exceptional values
   NaN and zero have canonical codes. Infinities skip rounding. `SatFinite` clamps. `SatPropagate` preserves a supported input infinity and clamps finite overflow. `SatNone` clamps inward finite overflow and otherwise selects the infinity of that sign when available, or NaN.
 
-  A negative result rounded to zero is valid even for an unsigned target.
+  == Supply stochastic samples
+  Each of `StochasticA`, `StochasticB` and `StochasticC` takes a width up to 16 bits and an integer or vector. Select `p[i]` for a vector. A scalar policy reuses its sample.
 ]
 #src("src/projection/modes.jl","src/projection/project.jl","test/projection.jl")
 

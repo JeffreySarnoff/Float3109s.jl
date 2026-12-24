@@ -89,6 +89,7 @@ end
 include("values.jl")
 include("codecs.jl")
 include("projection.jl")
+include("projection_pair.jl")
 include("encoding.jl")
 include("views.jl")
 include("transcode.jl")

@@ -8,12 +8,12 @@ v = f(1.0f0)
 @assert samedatum(f(NaN), Datum(f, 0x08))
 
 # -- rounding
-@assert f(1.125f0, RoundUp, SatFinite) === f(1.5)
-@assert f(1.25, RoundNearest, SatFinite) === f(1.0)
-@assert f(nextfloat(1.25), RoundNearest, SatFinite) === f(1.5)
-e = Binary(4, 2, SIGNED, EXTENDED)
-@assert e(4.0, RoundNearest, SatPropagate) === e(2.0)
-@assert e(Inf, RoundNearest, SatPropagate) === e(Inf)
+f = Binary(4, 2, SIGNED, FINITE)
+nearest = Projection(RoundNearest, SatFinite)
+@assert nearest(f, 1.25) === f(1.0)
+@assert f(nextfloat(1.25), nearest) === f(1.5)
+q = Projection(StochasticA(2, UInt8[0, 3]), SatFinite)
+@assert [q[i](f, 1.125) for i in 1:2] == [f(1.0), f(1.5)]
 
 # -- selection
 codes = UInt8[4, 4, 5]

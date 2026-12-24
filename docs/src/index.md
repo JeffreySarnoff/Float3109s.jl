@@ -8,7 +8,7 @@ formats with 3–8 bits and precision from 1 through one less than the width.
 |---|---|
 | Interpret an integer as a code | `Datum(f, c)` |
 | Require an exact numerical member | `f(x)` |
-| Round a number into a format | `f(x, RoundNearest, SatFinite)` |
+| Round a number into a format | `f(x, Projection(RoundNearest, SatFinite))` |
 | Get the corresponding code or number | `encode(v)` or `decode(d)` |
 | Keep the representation and change format exactly | `transcode(g, x)` |
 | Inspect every code in order | `decodedview(f)` |

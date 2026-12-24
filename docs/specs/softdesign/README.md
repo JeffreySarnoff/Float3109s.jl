@@ -4,8 +4,8 @@
 
 The guide follows a signed finite four-bit format through Julia method
 dispatch, validation, storage and generated code. Start with the linked map
-on page 1. The **Trace** links open the files at the documented revision
-`5d8c7a2`. The diagrams describe the implementation at that revision.
+on page 1. The **Trace** links open the files on `main`. See the
+[projection design](../design/projectionart.md) for all 27 mode combinations.
 Use the [package manual](../../src/index.md) for the public interface.
 
 | Pages | Question | Local implementation |

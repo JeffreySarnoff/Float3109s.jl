@@ -5,8 +5,10 @@
 `src/types` defines metadata and the two isbits payloads. Only construct
 trusted payloads after validating input or establishing membership from
 a table, projection or exact embedding. `src/codec` shares buffer checks,
-table construction and read-only view behavior. `src/projection` rounds
-the magnitude index and applies saturation. `src/encode` and `src/decode`
+table construction and read-only view behavior. `src/projection/modes.jl` defines
+the ordered pair and its queries. `stochastic.jl` checks widths and samples
+and defines the three stochastic decisions. `project.jl` rounds the
+magnitude index and resolves overflow by saturation mode. `src/encode` and `src/decode`
 contain scalar and batch kernels and mapped reductions.
 
 The 108 forward tables contain 49,152 bytes of Float32 payload. They are
@@ -49,10 +51,12 @@ julia --project=. examples/projection.jl
 julia --project=docs -e 'using Pkg; Pkg.instantiate()'
 julia --project=docs docs/make.jl
 julia --project=. -O3 -t1 benchmark/codecs.jl 4p2sf
+julia --project=. -O3 -t1 benchmark/projection.jl
 ```
 
 `test/codecs.jl` independently enumerates significands. `test/projection.jl`
-checks midpoint neighbors and special inputs. `test/transcode.jl` checks
+checks midpoint neighbors and special inputs. `test/projection_pair.jl`
+checks policy composition, indexed samples and exact stochastic thresholds. `test/transcode.jl` checks
 every pair mapping against independently enumerated numbers and exercises
 public conversions and concurrent first use. The manual executes examples
 and checks public docstrings. Keep optimization decisions separate from

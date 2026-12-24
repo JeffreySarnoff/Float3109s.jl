@@ -14,11 +14,13 @@ v = B42SF(1f0)
 ```
 
 `B42SF(1.125f0)` raises `DomainError` because 1.125 falls between 1 and 1.5.
-Choose both rounding and saturation to allow a change of value.
+Choose a [Projection](46-projection.md) to round first and then saturate.
 
 ```@example start
-a = B42SF(1.125f0, RoundNearest, SatFinite)
-b = B42SF(1.125f0, RoundUp, SatFinite)
+nearest = Projection(RoundNearest, SatFinite)
+upward = Projection(RoundUp, SatFinite)
+a = B42SF(1.125f0, nearest)
+b = upward(B42SF, 1.125f0)
 @assert a === v && valueof(b) === 1.5f0
 (valueof(a), valueof(b))
 ```

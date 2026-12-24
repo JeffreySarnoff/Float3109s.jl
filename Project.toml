@@ -7,7 +7,7 @@ version = "1.0.0-DEV"
 SIMD = "fdea26ae-647d-5447-a871-4b548cad5224"
 
 [compat]
-SIMD = "3.7.2"
+SIMD = "3.7.2 - 3.9.9"
 julia = "1.13"
 
 [extras]

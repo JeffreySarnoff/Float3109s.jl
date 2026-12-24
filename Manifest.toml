@@ -4,12 +4,78 @@ environment_id = "e9e35adb-d20c-4ef0-b863-a76b63ac835c"
 environment_name = "Float3109s"
 julia_version = "1.14.0-rc1"
 manifest_format = "2.2"
-project_hash = "6abf209c19d27b4ea49a67f0c73e3c9f37923b39"
+project_hash = "c999110e05b98638655fd5d3fe47075e0acf91e6"
+
+[[deps.Dates]]
+deps = ["Printf"]
+uuid = "ade2ca70-3891-5945-98fb-dc099432e06a"
+version = "1.11.0"
+
+    [deps.Dates.julia]
+    edition = "1.14"
 
 [[deps.Float3109s]]
+deps = ["SIMD"]
 path = "."
 uuid = "e9e35adb-d20c-4ef0-b863-a76b63ac835c"
 version = "1.0.0-DEV"
 
     [deps.Float3109s.julia]
     edition = "1.13"
+
+[[deps.PrecompileTools]]
+deps = ["Preferences"]
+git-tree-sha1 = "1e697ad6f68af89cd3651bbe9b4a7b5d800adf5a"
+registries = "General"
+uuid = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
+version = "1.4.0"
+
+    [deps.PrecompileTools.julia]
+    edition = "1.13"
+
+[[deps.Preferences]]
+deps = ["TOML"]
+git-tree-sha1 = "aef1987d90dcc2e2cbd919ad10b2d25bcce4f418"
+registries = "General"
+uuid = "21216c6a-2e73-6563-6e65-726566657250"
+version = "1.6.1"
+
+    [deps.Preferences.julia]
+    edition = "1.13"
+
+[[deps.Printf]]
+deps = ["Unicode"]
+uuid = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+version = "1.11.0"
+
+    [deps.Printf.julia]
+    edition = "1.14"
+
+[[deps.SIMD]]
+deps = ["PrecompileTools"]
+git-tree-sha1 = "e24dc23107d426a096d3eae6c165b921e74c18e4"
+registries = "General"
+uuid = "fdea26ae-647d-5447-a871-4b548cad5224"
+version = "3.7.2"
+
+    [deps.SIMD.julia]
+    edition = "1.13"
+
+[[deps.TOML]]
+deps = ["Dates"]
+uuid = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
+version = "1.0.3"
+
+    [deps.TOML.julia]
+    edition = "1.13"
+
+[[deps.Unicode]]
+uuid = "4ec0a83e-493e-50e2-b9ac-8f72acf5a8f5"
+version = "1.11.0"
+
+    [deps.Unicode.julia]
+    edition = "1.14"
+
+[registries.General]
+url = "https://github.com/JuliaRegistries/General.git"
+uuid = "23338594-aafe-5451-b93e-139f81909106"

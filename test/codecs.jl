@@ -79,3 +79,28 @@ end
         @test populated(M._shuffle_tables,i) == M._register_write(f)
     end
 end
+
+@testset "Four-bit packed lanes and scalar tails" begin
+    for p in 1:3, s in (SIGNED,UNSIGNED), d in (FINITE,EXTENDED)
+        f = Binary(4,p,s,d)
+        reference = Float32.(datum_values(4,p,s===SIGNED,d===EXTENDED))
+        # Alternate halves and rotate the starting code through every lane.
+        codes = UInt8[localcode + half for localcode in 0:7 for half in (0,8)]
+        for offset in 0:15
+            c = repeat(circshift(codes,offset),3)[1:32+offset]
+            expected = reference[Int.(c) .+ 1]
+            ds = Datum.(Ref(f),c)
+            out = Vector{Valum{typeof(f)}}(undef,length(c))
+            @test reinterpret(UInt32,decode!(out,ds)) == reinterpret(UInt32,expected)
+            for raw in (c,UInt16.(c))
+                @test reinterpret(UInt32,decode!(similar(expected),f,raw)) == reinterpret(UInt32,expected)
+            end
+            # Small finite grid points sum exactly in Float32.
+            finite = isfinite.(expected)
+            clean = ifelse.(finite,c,0x00)
+            total = sum(expected[finite])
+            @test sum(valueof,decodedview(f,clean)) === total
+            @test sum(valueof,decodedview(Datum.(Ref(f),clean))) === total
+        end
+    end
+end

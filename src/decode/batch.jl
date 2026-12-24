@@ -9,15 +9,17 @@
     ifelse(c == UInt8((1<<K)-1), NaN32, v)
 end
 
-@inline function _permute8(t::_V8, x::_B8)
+const _U16x8 = NTuple{8,VecElement{UInt16}}
+const _U32x8 = NTuple{8,VecElement{UInt32}}
+@inline _permute8(t::_V8, x::_B8) = _permute8(t,Vec{8,UInt32}(Vec(x)).data)
+@inline function _permute8(t::_V8, x::_U32x8)
     Base.llvmcall(("""
     declare <8 x float> @llvm.x86.avx2.permps(<8 x float>, <8 x i32>)
-    define <8 x float> @entry(<8 x float> %t, <8 x i8> %x) alwaysinline {
-      %idx = zext <8 x i8> %x to <8 x i32>
+    define <8 x float> @entry(<8 x float> %t, <8 x i32> %idx) alwaysinline {
       %r = call <8 x float> @llvm.x86.avx2.permps(<8 x float> %t, <8 x i32> %idx)
       ret <8 x float> %r
     }
-    ""","entry"), _V8, Tuple{_V8,_B8}, t, x)
+    ""","entry"), _V8, Tuple{_V8,_U32x8}, t, x)
 end
 
 # Keep arithmetic for the faster edge cases and avoid two registers
@@ -48,10 +50,20 @@ const _packed_forward = let
     packed
 end
 
+# The permutation uses the low three bits. Bit 3 selects the packed half
+# by shifting it into the high 16 bits of the Float32 representation.
+@inline function _unpack4(table, x)
+    codes = Vec{8,UInt32}(Vec(x))
+    words = reinterpret(Vec{8,UInt32}, Vec(_permute8(table,codes.data)))
+    shifts = (codes & UInt32(8)) << 1
+    reinterpret(Vec{8,Float32}, (words << shifts) & 0xffff0000).data
+end
+
 @inline function _register_values(a,b,x,::Val{K}) where K
+    K == 4 && return _unpack4(a,x)
     lo = _permute8(a,x)
     K == 3 && return lo
-    hi = K == 5 ? _permute8(b,x) : lo
+    hi = _permute8(b,x)
     ntuple(Val(8)) do j
         code = UInt32(x[j].value)
         word = _bits(ifelse(code < 16,lo[j],hi[j]).value)
@@ -62,21 +74,22 @@ end
 # Range checks precede narrowing, including for UInt16 input.
 @noinline function _register_decode!(dst,src,table,packed,::Val{K}) where K
     _has_avx2() || return _decode_loop!(_lookup,dst,src,table)
-    stop = length(src) ÷ 8 * 8
+    blocks = length(src) ÷ 8
     GC.@preserve packed src dst begin
         a = unsafe_load(Ptr{_V8}(pointer(packed)))
         b = K == 5 ? unsafe_load(Ptr{_V8}(pointer(packed,9))) : a
-        @inbounds for i in 1:8:stop
-            x = if sizeof(eltype(src)) == 1
-                unsafe_load(Ptr{_B8}(pointer(src,i)))
-            else
-                ntuple(j -> VecElement(_code(@inbounds src[i+j-1]) % UInt8),Val(8))
-            end
-            r = _register_values(a,b,x,Val(K))
-            unsafe_store!(Ptr{_V8}(pointer(dst,i)),r)
+        # Use unaligned block loads. Only complete blocks reach this loop.
+        T = sizeof(eltype(src)) == 1 ? _B8 : _U16x8
+        input = Ptr{T}(pointer(src))
+        output = Ptr{_V8}(pointer(dst))
+        @inbounds for i in 1:blocks
+            x = unsafe_load(input,i)
+            # Four-bit unpacking widens either carrier directly to UInt32.
+            codes = (K == 4 || T === _B8) ? x : Vec{8,UInt8}(Vec(x)).data
+            unsafe_store!(output,_register_values(a,b,codes,Val(K)),i)
         end
     end
-    @inbounds for i in stop+1:length(src)
+    @inbounds for i in (8 * blocks + 1):length(src)
         dst[i] = _storevalue(eltype(dst),_lookup(table,_code(src[i])))
     end
     dst

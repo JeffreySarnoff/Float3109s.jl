@@ -1,5 +1,6 @@
 module Float3109s
 import Base: transcode
+using SIMD: Vec
 
 export BinaryFormat, Binary, SIGNED, UNSIGNED, FINITE, EXTENDED,
        Datum, Valum, BinaryValue, formatof, bitwidth, precisionof,

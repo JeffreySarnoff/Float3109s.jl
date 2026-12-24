@@ -115,6 +115,7 @@ version = "1.11.0"
     edition = "1.14"
 
 [[deps.Float3109s]]
+deps = ["SIMD"]
 path = ".."
 uuid = "e9e35adb-d20c-4ef0-b863-a76b63ac835c"
 version = "1.0.0-DEV"
@@ -436,6 +437,16 @@ uuid = "ea8e919c-243c-51af-8825-aaa63cd721ce"
 version = "1.13.0"
 
     [deps.SHA.julia]
+    edition = "1.13"
+
+[[deps.SIMD]]
+deps = ["PrecompileTools"]
+git-tree-sha1 = "e24dc23107d426a096d3eae6c165b921e74c18e4"
+registries = "General"
+uuid = "fdea26ae-647d-5447-a871-4b548cad5224"
+version = "3.7.2"
+
+    [deps.SIMD.julia]
     edition = "1.13"
 
 [[deps.Serialization]]

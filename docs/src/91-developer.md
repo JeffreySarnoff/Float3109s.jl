@@ -20,6 +20,14 @@ whole blocks and leave scalar tails. Julia 1.13 and targets without AVX2
 use portable loops. On Julia 1.14 the feature check follows the compilation
 target, so `-Cgeneric` also exercises the portable implementation.
 
+For four-bit AVX2 decoding, a single register holds the high 16 bits of
+all 16 Float32 entries. SIMD.jl widens eight codes to UInt32 once. The low
+three bits index the lanes with a dynamic LLVM permutation. Bit 3 selects
+a shift of 0 or 16 bits, and a mask clears the low half of each result.
+The same unpacking feeds batch decoding and fused sums over byte codes.
+Wide codes are range-checked before batch unpacking. The reduction keeps
+four independent accumulators and its original addition order.
+
 Format relationships use a precomputed 108 by 108 byte matrix. The 110
 code-preserving pairs include the two directions between signed extended
 (3, 1) and (3, 2). Another 1,269 pairs preserve every number but change

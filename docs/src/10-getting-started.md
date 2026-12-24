@@ -1,7 +1,8 @@
 # Getting started
 
 Use Julia 1.13 or later with the package project active. From the repository root,
-run `julia --project=. examples/projection.jl` or try the following interactively.
+install the project dependencies with
+`julia --project=. -e 'using Pkg; Pkg.instantiate()'`. Then run `julia --project=. examples/projection.jl` or try the following interactively.
 
 ```@example start
 using Float3109s

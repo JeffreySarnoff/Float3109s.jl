@@ -56,7 +56,7 @@ end
 # Called after validation for byte carriers only. Four independent
 # accumulators overlap the latency of successive vector additions.
 @noinline function _register_sum(f::Binary{K},src) where K
-    (Base.@cpu_supports x86_64 avx2) || return _indexed_sum(_table(f),src)
+    _has_avx2() || return _indexed_sum(_table(f),src)
     t = K == 3 ? _table(f) : _packed_forward[_tableindex(f)]
     r1 = r2 = r3 = r4 = ntuple(_ -> VecElement(0f0),Val(8))
     stop = length(src) ÷ 32 * 32
@@ -91,7 +91,7 @@ function Base.sum(::typeof(valueof),v::_DecodedView; kwargs...)
     isnothing(src) && return sum(_table(f))
     _check_codes(f,src)
     if bitwidth(f) <= 4 && sizeof(eltype(src)) == 1 && length(src) >= 32 &&
-       (Base.@cpu_supports x86_64 avx2)
+       _has_avx2()
         return _register_sum(f,src)
     end
     _indexed_sum(_table(f),src)

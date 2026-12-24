@@ -19,7 +19,7 @@ end
 @inline function _encode_batch!(dst::Vector{T}, f::Binary{K,P}, src) where {T,K,P}
     _checkformat(f)
     _check_buffers(dst,src)
-    avx = (Base.@cpu_supports x86_64 avx2)
+    avx = _has_avx2()
     if eltype(src) === Float32
         # Validate before writing. Only rescan in order on an error.
         if _register_check(f) && avx

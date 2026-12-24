@@ -93,3 +93,11 @@ include("encoding.jl")
 include("views.jl")
 include("transcode.jl")
 include("../examples/projection.jl")
+
+@testset "CPU target dispatch" begin
+    @static if isdefined(Base, Symbol("@cpu_supports"))
+        @test Float3109s._has_avx2() === (Base.@cpu_supports x86_64 avx2)
+    else
+        @test !Float3109s._has_avx2()
+    end
+end

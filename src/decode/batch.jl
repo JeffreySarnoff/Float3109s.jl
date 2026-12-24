@@ -61,7 +61,7 @@ end
 
 # Range checks precede narrowing, including for UInt16 input.
 @noinline function _register_decode!(dst,src,table,packed,::Val{K}) where K
-    (Base.@cpu_supports x86_64 avx2) || return _decode_loop!(_lookup,dst,src,table)
+    _has_avx2() || return _decode_loop!(_lookup,dst,src,table)
     stop = length(src) ÷ 8 * 8
     GC.@preserve packed src dst begin
         a = unsafe_load(Ptr{_V8}(pointer(packed)))
@@ -95,7 +95,7 @@ function _decode_batch!(dst, f::Binary{K,P}, src) where {K,P}
     _checkformat(f)
     _check_buffers(dst,src)
     _check_codes(f,src)
-    if _use_registers(f,sizeof(eltype(src)) == 2) && (Base.@cpu_supports x86_64 avx2)
+    if _use_registers(f,sizeof(eltype(src)) == 2) && _has_avx2()
         table = _table(f)
         packed = K == 3 ? table : @inbounds(_packed_forward[_tableindex(f)])
         return _register_decode!(dst,src,table,packed,Val(K))

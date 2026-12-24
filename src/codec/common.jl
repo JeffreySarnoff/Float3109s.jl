@@ -1,3 +1,11 @@
+# Discard the macro call before lowering on Julia builds that lack it.
+# On supported builds, keep the feature query local to the codegen target.
+@static if isdefined(Base, Symbol("@cpu_supports"))
+    @inline _has_avx2() = Base.@cpu_supports x86_64 avx2
+else
+    @inline _has_avx2() = false
+end
+
 @inline _bits(x::Float32) = reinterpret(UInt32, x)
 @inline _float(w::UInt32) = reinterpret(Float32, w)
 @inline _pow2(e) = _float(UInt32(127 + e) << 23)

@@ -100,7 +100,7 @@ function _transcode!(dst::Vector{T},target,v::_DecodedView) where T
     sizeof(eltype(codes)) > 1 && _check_codes(source,codes)
     t = _pair_table(source,target)
     if bitwidth(source) <= 4 && sizeof(eltype(codes)) == 1 && sizeof(T) == 1 &&
-        length(codes) >= 16 && (Base.@cpu_supports x86_64 avx2)
+        length(codes) >= 16 && _has_avx2()
         return _small_convert!(dst,codes,t,_table(source),check)
     end
     _convert_codes!(dst,codes,t,_table(source),check)
@@ -166,7 +166,7 @@ encode!(dst::Vector{Datum{F}},v::_DecodedView) where F = _transcode!(dst,F(),v)
 # The first 16 mapping entries fit in two registers, one for invalid flags
 # and one for codes. Reject high source bits before using a shuffle result.
 @noinline function _small_convert!(dst,codes,t,src,check)
-    (Base.@cpu_supports x86_64 avx2) || return _convert_codes!(dst,codes,t,src,check)
+    _has_avx2() || return _convert_codes!(dst,codes,t,src,check)
     stop = length(codes) ÷ 16 * 16
     invalid = _lanes16(j -> VecElement((t[j] >> 8) % UInt8))
     mapping = _lanes16(j -> VecElement(t[j] % UInt8))

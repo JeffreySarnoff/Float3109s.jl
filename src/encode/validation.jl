@@ -97,7 +97,7 @@ end
 
 # Eight exact entries fit in one validation register for selected K=3 formats.
 @noinline function _register_validate(f,src)
-    (Base.@cpu_supports x86_64 avx2) || error("AVX2 required")
+    _has_avx2() || error("AVX2 required")
     table = _hashed[_tableindex(f)]
     @assert length(table) == 8
     stop = length(src) ÷ 8 * 8

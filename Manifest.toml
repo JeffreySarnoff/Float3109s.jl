@@ -12,4 +12,4 @@ uuid = "e9e35adb-d20c-4ef0-b863-a76b63ac835c"
 version = "1.0.0-DEV"
 
     [deps.Float3109s.julia]
-    edition = "1.14"
+    edition = "1.13"

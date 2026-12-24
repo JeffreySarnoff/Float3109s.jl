@@ -22,7 +22,7 @@ define <2 x i64> @entry(<2 x i64> %acc, <16 x i8> %codes) alwaysinline {
 # Hash a block to at most 32 entries. VPSHUFB uses the low nibble,
 # and the fifth bit selects the second register for wider layouts.
 @noinline function _shuffle_codes(dst,f,src,::Val{Sum}) where Sum
-    (Base.@cpu_supports x86_64 avx2) || error("AVX2 required")
+    _has_avx2() || error("AVX2 required")
     table = _shuffle_tables[_tableindex(f)]
     width,mul = _layout(f)
     @assert (Sum || sizeof(eltype(dst)) == 1) && length(table) == max(16,1<<width)

@@ -1,6 +1,6 @@
 # Getting started
 
-Use Julia 1.14 with the package project active. From the repository root,
+Use Julia 1.13 or later with the package project active. From the repository root,
 run `julia --project=. examples/projection.jl` or try the following interactively.
 
 ```@example start

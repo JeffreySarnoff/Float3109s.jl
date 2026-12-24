@@ -2,7 +2,7 @@
 
 Float3109s represents the small binary formats in the [local draft](docs/specs/latest.pdf).
 It supports 108 combinations of width (3 through 8 bits), precision (1 through
-width minus one), signedness and domain. Use Julia 1.14.
+width minus one), signedness and domain. Use Julia 1.13 or later. Julia 1.14 enables the AVX2 kernels on supported x86-64 targets.
 
 ```julia
 using Float3109s

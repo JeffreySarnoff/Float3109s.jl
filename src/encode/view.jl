@@ -69,7 +69,7 @@ end
 function Base.sum(::typeof(codeof),v::_EncodedView{F,C};kwargs...) where {F,C}
     isempty(kwargs) || return sum(x -> UInt64(codeof(x)),v;init=UInt64(0),kwargs...)
     f = v.format
-    if C !== Float32 && _register_write(f) && length(v) >= 16 && (Base.@cpu_supports x86_64 avx2)
+    if C !== Float32 && _register_write(f) && length(v) >= 16 && _has_avx2()
         return _shuffle_codes(nothing,f,v.values,Val(true))
     end
     # Even if every code is 255, no intermediate lane can overflow.

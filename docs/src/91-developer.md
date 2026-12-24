@@ -16,7 +16,9 @@ The hash widths and multipliers in `src/encode/validation.jl` follow
 the format index. Only the 18 formats that use byte shuffles have layouts.
 Initialization checks for collisions. Packed decode tables are built only
 for formats that use them with at least one carrier. AVX2 kernels handle
-whole blocks and leave scalar tails. Generic CPUs use portable loops.
+whole blocks and leave scalar tails. Julia 1.13 and targets without AVX2
+use portable loops. On Julia 1.14 the feature check follows the compilation
+target, so `-Cgeneric` also exercises the portable implementation.
 
 Format relationships use a precomputed 108 by 108 byte matrix. The 110
 code-preserving pairs include the two directions between signed extended
